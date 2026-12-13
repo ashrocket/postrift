@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafbff">
+  <title>Postrift | Mail archive</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#search">Skip to search</a>
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <a class="brand" href="/" aria-label="Postrift home"><span class="brand-mark" aria-hidden="true"></span>Postrift</a>
+      <span class="masthead-label">Mail archive</span>
+    </div>
+  </header>
+  <main class="frame">
+    <section class="search-area" aria-labelledby="search-title">
+      <h1 id="search-title">Search your archive</h1>
+      <form id="search" method="post" action="/api/query" role="search">
+        <label class="sr-only" for="query">Search the mail archive</label>
+        <div class="search-field">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="query" name="q" type="search" placeholder="Search mail" autocomplete="off">
+          <button class="primary-button" type="submit">Search</button>
+        </div>
+        <div class="search-options">
+          <fieldset class="search-modes">
+            <legend class="sr-only">Search mode</legend>
+            <label><input name="mode" value="keyword" type="radio" checked><span>Keyword</span></label>
+            <label><input name="mode" value="semantic" type="radio"><span>Semantic</span></label>
+            <label><input name="mode" value="ask" type="radio"><span>Ask</span></label>
+          </fieldset>
+          <label class="mailbox-label" for="mailbox">Mailbox
+            <select id="mailbox" name="box"><option value="">All mailboxes</option></select>
+          </label>
+        </div>
+        <small>Semantic and Ask send your search terms to Cloudflare Workers AI. Ask adds related terms.</small>
+      </form>
+    </section>
+
+    <section class="timeline" aria-labelledby="timeline-title">
+      <header class="timeline-header">
+        <h2 id="timeline-title">Messages by year</h2>
+        <button id="all-years" type="button" class="year-reset" aria-pressed="true">All years</button>
+      </header>
+      <div class="timeline-scroll">
+        <div id="year-bars" class="year-bars" role="group" aria-label="Filter by year"></div>
+        <p id="year-empty" class="timeline-empty">Loading years…</p>
+      </div>
+    </section>
+
+    <section id="answer-card" class="answer-card" aria-labelledby="answer-title" hidden>
+      <h2 id="answer-title">Archive answer</h2>
+      <p id="answer"></p>
+    </section>
+    <p id="announcement" class="sr-only" role="status"></p>
+    <div id="workspace" class="workspace">
+      <section class="result-pane" aria-labelledby="results-title">
+        <header class="pane-heading">
+          <h2 id="results-title">Results</h2>
+          <span id="result-count"></span>
+        </header>
+        <p id="result-note" class="pane-note">Loading messages…</p>
+        <ul id="results" class="result-list"></ul>
+        <button id="more" type="button" class="more-button" hidden>Load more messages</button>
+      </section>
+
+      <section id="conversation" class="conversation" aria-labelledby="conversation-title">
+        <header class="pane-heading">
+          <button id="back" class="back-button" type="button" hidden><span aria-hidden="true">‹</span> Results</button>
+          <h2 id="conversation-title" tabindex="-1">Conversation</h2>
+        </header>
+        <p id="conversation-note" class="pane-note">Select a message to read the conversation.</p>
+        <div id="messages" class="messages"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

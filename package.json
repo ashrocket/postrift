@@ -1,0 +1,1 @@
+{"name":"postrift","type":"module","private":true,"scripts":{"test":"node --test"},"engines":{"node":">=22.18"},"dependencies":{"jose":"^6.3.1"}}

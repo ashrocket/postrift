@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.env*
+.dev.vars*
+*.eml
+*.mbox
+*.sqlite*
+*.gz
+*.log
+wrangler.jsonc
