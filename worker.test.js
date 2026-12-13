@@ -34,3 +34,29 @@ test('thread pagination, no storage keys, NDJSON',async()=>{
   assert.deepEqual(JSON.parse(await last.text()),{id:12,body:'fixture'})
   assert.equal(last.headers.get('X-More'),'false')
 })
+
+test('Access requires a signed, unexpired application token for this host and owner', async t => {
+  const {generateKeyPair, exportJWK, SignJWT} = await import('jose')
+  const {privateKey, publicKey} = await generateKeyPair('RS256')
+  const env = {
+    ISSUER:'https://fixture.cloudflareaccess.com', AUDIENCE:'fixture',
+    OWNER:'owner@example.test', ASSETS:{fetch:()=>new Response('reader')}
+  }
+  const key = {...await exportJWK(publicKey), kid:'fixture', alg:'RS256'}
+  t.mock.method(globalThis,'fetch', async url => {
+    assert.equal(String(url),env.ISSUER+'/cdn-cgi/access/certs')
+    return Response.json({keys:[key]})
+  })
+  async function status(overrides={}) {
+    const token = await new SignJWT({
+      sub:'test', email:env.OWNER, type:'app', aud:env.AUDIENCE, iss:env.ISSUER,
+      exp:Math.floor(Date.now()/1000)+30, ...overrides
+    }).setProtectedHeader({alg:'RS256',kid:'fixture'}).sign(privateKey)
+    return (await worker.fetch(new Request('https://example.test/',{
+      headers:{'Cf-Access-Jwt-Assertion':token}
+    }),env)).status
+  }
+  assert.equal(await status(),200)
+  for(const bad of [{email:'other@example.test'},{aud:'other'},{iss:'https://other.cloudflareaccess.com'},{exp:1},{type:'service'}])
+    assert.equal(await status(bad),403)
+})
