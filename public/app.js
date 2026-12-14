@@ -158,37 +158,58 @@
     conversation.scrollTop = 0;
     conversationTitle.focus();
 
-    let start = 0;
+    let lower = 0;
+    let upper = 0;
+    const previous = element("button", "more-button", "Read earlier messages");
     const next = element("button", "more-button", "Read later messages");
-    next.type = "button";
-    next.addEventListener("click", page);
-    async function page() {
-      next.disabled = true;
+    previous.type = next.type = "button";
+    previous.addEventListener("click", () => page("earlier"));
+    next.addEventListener("click", () => page("later"));
+    async function page(direction = "focus") {
+      previous.disabled = next.disabled = true;
       conversation.setAttribute("aria-busy", "true");
       try {
-        const path = "/api/thread/" + encodeURIComponent(item.thread) + "?offset=" + start;
+        const params = direction === "focus" ? { focus: item.id }
+          : { offset: direction === "earlier" ? Math.max(0, lower - 12) : upper };
+        const path = "/api/thread/" + encodeURIComponent(item.thread) + "?" + new URLSearchParams(params);
         const response = await fetch(path, { signal: request.signal });
         if (!response.ok) throw new Error("Conversation request failed");
-        const { items, more } = await response.json();
+        const { items, offset = 0, more } = await response.json();
         if (request.signal.aborted) return;
-        next.remove();
         const messages = items.map(renderMessage);
-        messageList.append(...messages);
-        if (start && messages.length) {
-          messages[0].tabIndex = -1;
-          messages[0].focus();
+        const hit = messages[items.findIndex(row => row.id === item.id)];
+        if (hit) hit.classList.add("selected-message");
+        if (direction === "focus") messageList.replaceChildren();
+        if (direction !== "later") {
+          lower = offset;
+          previous.remove();
+          messageList.prepend(...messages);
+          if (lower) messageList.prepend(previous);
         }
-        start += items.length;
-        if (more) messageList.append(next);
-        note(conversationNote, start ? "" : "This conversation is empty.");
-        announcement.textContent = countLabel(start, "message") + " loaded.";
+        if (direction !== "earlier") {
+          upper = offset + items.length;
+          next.remove();
+          messageList.append(...(direction === "later" ? messages : []));
+          if (more) messageList.append(next);
+        }
+        const target = hit || (direction === "earlier" ? messages.at(-1) : messages[0]);
+        if (target) {
+          target.tabIndex = -1;
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({ block: "start" });
+        }
+        note(conversationNote, upper > lower ? "" : "This conversation is empty.");
+        announcement.textContent = countLabel(upper - lower, "message") + " loaded.";
       } catch {
         if (request.signal.aborted) return;
         note(conversationNote, "Couldn’t load the conversation. Try again.");
-        next.textContent = "Retry";
-        messageList.append(next);
+        if (direction === "focus") {
+          const retry = element("button", "more-button", "Retry");
+          retry.addEventListener("click", () => { retry.remove(); page(); });
+          messageList.replaceChildren(retry);
+        }
       } finally {
-        next.disabled = false;
+        previous.disabled = next.disabled = false;
         if (!request.signal.aborted) conversation.removeAttribute("aria-busy");
       }
     }

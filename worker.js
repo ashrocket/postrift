@@ -38,7 +38,19 @@ export async function route(req, env) {
   if (req.method !== 'GET') return new Response(null,{status:405})
   const thread = /^\/api\/thread\/([a-zA-Z0-9_-]{1,128})$/.exec(url.pathname)
   if (thread) {
-    const offset = Number(url.searchParams.get('offset') || 0)
+    let offset = Number(url.searchParams.get('offset') || 0)
+    const focus = url.searchParams.get('focus')
+    if (focus !== null) {
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(focus) || url.searchParams.has('offset'))
+        return new Response(null,{status:400})
+      // Use the thread/date/id index, including a deterministic tie-break for identical dates.
+      const target = await env.DB.prepare(
+        'SELECT (SELECT count(*) FROM messages m WHERE m.thread=t.thread AND (m.date,m.id)<(t.date,t.id)) AS position ' +
+        'FROM messages t WHERE t.thread=? AND t.id=?'
+      ).bind(thread[1],focus).first()
+      if (!target) return new Response(null,{status:404})
+      offset = Math.floor(target.position / 12) * 12
+    }
     if (!Number.isSafeInteger(offset) || offset < 0) return new Response(null,{status:400})
     const {results} = await env.DB.prepare(
       'SELECT id,thread,sender,recipients,subject,date,box,snippet,blob FROM messages WHERE thread=? ORDER BY date,id LIMIT 13 OFFSET ?'
@@ -49,7 +61,7 @@ export async function route(req, env) {
       items.push(...await Promise.all(results.slice(i,i+4).map(async ({blob,...meta}) =>
         ({...meta,body:await readBody(store,blob)}))))
     }
-    return result({items,more:results.length>12},req)
+    return result({items,offset,more:results.length>12},req)
   }
   if (url.pathname.startsWith('/api/')) return new Response(null,{status:404})
   return env.ASSETS.fetch(req)

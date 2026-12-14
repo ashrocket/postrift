@@ -60,3 +60,27 @@ test('Access requires a signed, unexpired application token for this host and ow
   for(const bad of [{email:'other@example.test'},{aud:'other'},{iss:'https://other.cloudflareaccess.com'},{exp:1},{type:'service'}])
     assert.equal(await status(bad),403)
 })
+
+test('opening a hit in a long thread respects date ties and thread boundaries',async t=>{
+  const {DatabaseSync} = await import('node:sqlite')
+  const {readFileSync} = await import('node:fs')
+  const db = new DatabaseSync(':memory:')
+  t.after(()=>db.close())
+  db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
+  const add=db.prepare("INSERT INTO messages(id,thread,date,blob,sender,recipients,subject,box,snippet) VALUES (?,'thread','2021-01-01',?,'','','','','')")
+  for(let i=0;i<30;i++)add.run(String(i).padStart(2,'0'),digest)
+  const env={
+    DB:{prepare:sql=>({bind:(...args)=>({
+      all:()=>({results:db.prepare(sql).all(...args)}),
+      first:()=>db.prepare(sql).get(...args)
+    })})},
+    ARCHIVE:{get:()=>({body:body('fixture')})}
+  }
+  const read=path=>route(new Request('https://example.test/api/thread/'+path),env)
+  const page=await (await read('thread?focus=22')).json()
+  assert.equal(page.offset,12)
+  assert.equal(page.items[10].id,'22')
+  assert.equal(page.more,true)
+  assert.equal((await read('other?focus=22')).status,404)
+  assert.equal((await read('thread?focus=22&offset=0')).status,400)
+})

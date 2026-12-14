@@ -139,3 +139,11 @@ form { max-width: 49rem; }
     content: " · Swipe"; color: var(--muted); font-size: .8rem; font-weight: 400;
   }
 }
+.message { scroll-margin-top: 4rem; }
+.message.selected-message { box-shadow: inset .22rem 0 var(--cobalt); }
+.message:focus { outline: 2px solid var(--cobalt); outline-offset: -2px; }
+@media (max-width: 43rem) {
+  .conversation .pane-heading { position: sticky; top: 0; z-index: 1; background: var(--white); }
+  #conversation-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #back { flex-shrink: 0; }
+}

@@ -28,7 +28,7 @@ Run `wrangler deploy`. Keep run_worker_first on and preview URLs off. Check that
 Send a valid Access session to the same origin. Use JSON bodies for searches to keep queries out of URLs.
 
 * `POST /api/query` accepts `{"q":"\"blue hour\"","mode":"keyword","year":2020,"box":"Example","offset":0}`. Omit any filters to browse. Modes are keyword, semantic and ask. Responses contain items, years, boxes and more. Increment offset by the number of items returned, up to 30 per page. Reuse the expansion string on later Ask pages.
-* `GET /api/thread/{thread}?offset=0` returns items in time order including body, and more. Repeat with the next offset while more is true.
+* `GET /api/thread/{thread}?offset=0` returns items in time order including body, and more. Repeat with the next offset while more is true. Pass `?focus={messageId}` instead of offset to open the page containing a specific hit. The response includes its starting offset.
 * Set `Accept: application/x-ndjson` for one item per line and an X-More header. JSON includes the complete response envelope.
 
 ## Preservation
